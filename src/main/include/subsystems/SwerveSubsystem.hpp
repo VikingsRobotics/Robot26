@@ -59,7 +59,7 @@ public:
 private:
     void Telemeterize(SwerveDriveState const& state);
 
-private:
+public:
     frc::Field2d m_field{};
     frc::Field2d m_pose{};
 

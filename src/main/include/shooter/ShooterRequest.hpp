@@ -73,9 +73,9 @@ public:
      */
     FlywheelRequestType Type = FlywheelRequestType::kClosedLoop;
     /**
-     * \brief The speeds to apply to the feeder.
+     * \brief The speeds factor to apply to the feeder.
      */
-    units::dimensionless::scalar_t FeederSpeed{};
+    units::dimensionless::scalar_t FeederFactor{};
 
     units::meters_per_second_t Apply(ControlParameters const& parameters, Flywheel& flywheel) override {
         units::meters_per_second_t desired =
@@ -86,8 +86,8 @@ public:
             flywheel.controller.SetSetpoint(desired(), rev::spark::SparkLowLevel::ControlType::kVelocity);
         }
 
-        if (FeederSpeed != units::dimensionless::scalar_t{0.0}) {
-            flywheel.feederControl.SetSetpoint(FeederSpeed(), rev::spark::SparkLowLevel::ControlType::kVelocity);
+        if (FeederFactor != units::dimensionless::scalar_t{0.0}) {
+            flywheel.feederControl.SetSetpoint((desired * FeederFactor)(), rev::spark::SparkLowLevel::ControlType::kVelocity);
         } else {
             flywheel.feeder.StopMotor();
         }
@@ -155,27 +155,27 @@ public:
     }
 
     /**
-     * \brief Modifies the FeederSpeed parameter and returns itself.
+     * \brief Modifies the FeederFactor parameter and returns itself.
      *
      * The feeder operates with closed loop where feedback is used.
      *
-     * \param newSpeed Parameter to modify
+     * \param newFactor Parameter to modify
      * \returns this object
      */
-    RotationRequest& WithFeederSpeed(units::dimensionless::scalar_t newSpeed) & {
-        this->FeederSpeed = std::move(newSpeed);
+    RotationRequest& WithFeederFactor(units::dimensionless::scalar_t newFactor) & {
+        this->FeederFactor = std::move(newFactor);
         return *this;
     }
     /**
-     * \brief Modifies the FeederSpeed parameter and returns itself.
+     * \brief Modifies the FeederFactor parameter and returns itself.
      *
      * The feeder operates with closed loop where feedback is used.
      *
-     * \param newSpeed Parameter to modify
+     * \param newFactor Parameter to modify
      * \returns this object
      */
-    RotationRequest&& WithFeederSpeed(units::dimensionless::scalar_t newSpeed) && {
-        this->FeederSpeed = std::move(newSpeed);
+    RotationRequest&& WithFeederFactor(units::dimensionless::scalar_t newFactor) && {
+        this->FeederFactor = std::move(newFactor);
         return std::move(*this);
     }
 };
@@ -193,7 +193,7 @@ public:
     /**
      * \brief The speeds to apply to the feeder.
      */
-    units::dimensionless::scalar_t FeederSpeed{};
+    units::dimensionless::scalar_t FeederFactor{};
 
 
     units::meters_per_second_t Apply(ControlParameters const& parameters, Flywheel& flywheel) override {
@@ -204,8 +204,8 @@ public:
             flywheel.controller.SetSetpoint(desired(), rev::spark::SparkLowLevel::ControlType::kVelocity);
         }
 
-        if (FeederSpeed != units::dimensionless::scalar_t{0.0}) {
-            flywheel.feederControl.SetSetpoint(FeederSpeed(), rev::spark::SparkLowLevel::ControlType::kVelocity);
+        if (FeederFactor != units::dimensionless::scalar_t{0.0}) {
+            flywheel.feederControl.SetSetpoint((desired * FeederFactor)(), rev::spark::SparkLowLevel::ControlType::kVelocity);
         } else {
             flywheel.feeder.StopMotor();
         }
@@ -271,118 +271,79 @@ public:
     }
 
     /**
-     * \brief Modifies the FeederSpeed parameter and returns itself.
+     * \brief Modifies the FeederFactor parameter and returns itself.
      *
      * The feeder operates with closed loop where feedback is used.
      *
-     * \param newSpeed Parameter to modify
+     * \param newFactor Parameter to modify
      * \returns this object
      */
-    SurfaceRequest& WithFeederSpeed(units::dimensionless::scalar_t newSpeed) & {
-        this->FeederSpeed = std::move(newSpeed);
+    SurfaceRequest& WithFeederFactor(units::dimensionless::scalar_t newFactor) & {
+        this->FeederFactor = std::move(newFactor);
         return *this;
     }
     /**
-     * \brief Modifies the FeederSpeed parameter and returns itself.
+     * \brief Modifies the FeederFactor parameter and returns itself.
      *
      * The feeder operates with closed loop where feedback is used.
      *
-     * \param newSpeed Parameter to modify
+     * \param newFactor Parameter to modify
      * \returns this object
      */
-    SurfaceRequest&& WithFeederSpeed(units::dimensionless::scalar_t newSpeed) && {
-        this->FeederSpeed = std::move(newSpeed);
+    SurfaceRequest&& WithFeederFactor(units::dimensionless::scalar_t newFactor) && {
+        this->FeederFactor = std::move(newFactor);
         return std::move(*this);
     }
 };
 /**
  * \brief Calculates the flywheel surface velocity required to hit a target at a
- * specified horizontal distance and height.
- *
- * This request computes the launch velocity using the general projectile motion
- * equation that accounts for vertical displacement between the shooter and the
- * target.
- *
- * Unlike the simplified flat-ground equation:
- *
- *   range = (v^2 * sin(2θ)) / g
- *
- * this implementation solves the more general case where the target may be
- * above or below the shooter.
- *
- * Given:
- *
- *   d = horizontal distance to target
- *   h = vertical height difference (targetHeight - shooterHeight)
- *   θ = shooter launch angle
- *   g = gravitational acceleration
- *
- * The required launch velocity is:
- *
- *   v = sqrt( (g * d^2) / (2 * cos^2(θ) * (d * tan(θ) - h)) )
- *
- * Where:
- *
- *   d = targetDistance
- *   h = targetHeight - shooterPose.Z()
- *   θ = shooterPose.Rotation().Y() (pitch)
- *
- * The calculated velocity represents the required **linear surface velocity**
- * of the flywheel in meters per second.
- *
- * The request then delegates control to a SurfaceRequest which applies the
- * appropriate open-loop or closed-loop control mode.
- *
- * Assumptions:
- *
- *  - No air resistance (vacuum projectile model)
- *  - Ball exits the flywheel at the shooter pitch angle
- *  - Flywheel surface velocity approximately equals ball exit velocity
- *
- * Limitations:
- *
- *  - If (d * tan(θ) - h) ≤ 0, the shot is physically impossible for the
- *    current shooter angle and the request will not apply a command.
- *  - Real-world factors such as drag, wheel compression, and slip are not
- *    modeled and may require empirical tuning.
+ * specified horizontal distance.
  *
  * This request is intended for autonomous shot calculation where the target
- * distance and height are known.
+ * distance are known.
  */
 class IdealDistanceRequest : public ShooterRequest {
 public:
     /** Desired horizontal distance to the target */
     units::meter_t targetDistance;
 
-    /** Target height above field */
-    units::meter_t targetHeight;
-
     FlywheelRequestType Type = FlywheelRequestType::kClosedLoop;
 
     /**
      * \brief The speeds to apply to the feeder.
      */
-    units::dimensionless::scalar_t FeederSpeed{};
+    units::dimensionless::scalar_t FeederFactor{};
 
+    // Data For Shooter
+    // 46 in | 22 mps
+    // 56 in | 22.5 mps
+    // 68 in | 24 mps
+    // 72 in | 25 mps
+    // 80 in | 25.5 mps
+    // 89 in | 26 mps
+    // 95 in | 26.25 mps
+    // 101 in | 26.5 mps
+    // 114 in | 27.5 mps
+
+    // https://www.desmos.com/calculator
+    // Add this table, x1 | y1
+    // Perform y1~ax1^2+bx1^1+c
+    // R^2 must be > 0.95, ideally near ~0.97+
+
+    static constexpr double a = -0.000602245;
+    static constexpr double b = 0.178677;
+    static constexpr double c = 14.83597;
+    // R^2 = 0.9742
 
     units::meters_per_second_t Apply(ControlParameters const& parameters, Flywheel& flywheel) override {
-        units::radian_t theta = parameters.shooterPose.Rotation().Y();
-
-        units::meter_t shooterHeight = parameters.shooterPose.Z();
-        units::meter_t heightDelta = targetHeight - shooterHeight;
-
-        units::dimensionless::scalar_t cosTheta = units::math::cos(theta);
-        units::dimensionless::scalar_t tanTheta = units::math::tan(theta);
-
-        units::meter_t denominator = 2.0 * cosTheta * cosTheta * (targetDistance * tanTheta - heightDelta);
-
-        if (denominator <= 0_m) {
+        if (targetDistance <= 20_in || targetDistance >= 150_in) {
             return ShooterBrake{}.Apply(parameters, flywheel);  // impossible shot geometry
         }
 
-        units::meters_per_second_t requiredVelocity = units::math::sqrt(units::standard_gravity_t{1} * targetDistance * targetDistance / denominator);
+        double x = targetDistance.convert<units::inch>().value();
+        units::meters_per_second_t estimatedSpeed{a * x * x + b * x + c};
 
-        return SurfaceRequest{}.WithSpeeds(requiredVelocity).WithType(Type).WithFeederSpeed(FeederSpeed).Apply(parameters, flywheel);
+        return SurfaceRequest{}.WithSpeeds(estimatedSpeed).WithType(Type).WithFeederFactor(FeederFactor).Apply(parameters, flywheel);
     }
 
     IdealDistanceRequest& WithDistance(units::meter_t distance) & {
@@ -392,16 +353,6 @@ public:
 
     IdealDistanceRequest&& WithDistance(units::meter_t distance) && {
         this->targetDistance = std::move(distance);
-        return std::move(*this);
-    }
-
-    IdealDistanceRequest& WithTargetHeight(units::meter_t height) & {
-        this->targetHeight = std::move(height);
-        return *this;
-    }
-
-    IdealDistanceRequest&& WithTargetHeight(units::meter_t height) && {
-        this->targetHeight = std::move(height);
         return std::move(*this);
     }
 
@@ -415,13 +366,105 @@ public:
         return std::move(*this);
     }
 
-    IdealDistanceRequest& WithFeederSpeed(units::dimensionless::scalar_t newSpeed) & {
-        this->FeederSpeed = std::move(newSpeed);
+    IdealDistanceRequest& WithFeederFactor(units::dimensionless::scalar_t newFactor) & {
+        this->FeederFactor = std::move(newFactor);
         return *this;
     }
 
-    IdealDistanceRequest&& WithFeederSpeed(units::dimensionless::scalar_t newSpeed) && {
-        this->FeederSpeed = std::move(newSpeed);
+    IdealDistanceRequest&& WithFeederFactor(units::dimensionless::scalar_t newFactor) && {
+        this->FeederFactor = std::move(newFactor);
+        return std::move(*this);
+    }
+};
+
+class IdealTargetRequest : public ShooterRequest {
+public:
+    frc::Translation3d target;
+
+    units::meter_t maxError = 18.85_in;
+
+    FlywheelRequestType Type = FlywheelRequestType::kClosedLoop;
+
+    /**
+     * \brief The speeds to apply to the feeder.
+     */
+    units::dimensionless::scalar_t FeederFactor{};
+
+
+    units::meters_per_second_t Apply(ControlParameters const& parameters, Flywheel& flywheel) override {
+        // 1. Get 2D translations for the XY plane
+        frc::Translation2d robotTrans = parameters.shooterPose.Translation().ToTranslation2d();
+        frc::Translation2d targetTrans = target.ToTranslation2d();
+
+        // 2. Calculate the distance between them
+        // .Distance() returns the scalar magnitude between two translations
+        units::meter_t horizontalDistance = robotTrans.Distance(targetTrans);
+
+        // 3. Calculate spatial error (perpendicular miss distance)
+        // Create a vector from robot to target
+        frc::Translation2d toTarget = targetTrans - robotTrans;
+
+        // Get the rotation of the vector pointing at the target
+        frc::Rotation2d targetAngle = toTarget.Angle();
+
+        // Get the shooter's current horizontal heading (Yaw)
+        frc::Rotation2d shooterHeading = parameters.shooterPose.Rotation().ToRotation2d();
+
+        // The angular error is the difference
+        frc::Rotation2d angularError = targetAngle - shooterHeading;
+
+        // Spatial error = distance * sin(theta)
+        // This is the cross-track error at the target's distance
+        units::meter_t spatialError = units::math::abs(horizontalDistance * angularError.Sin());
+
+        // BOUNDS CHECK:
+        // If we're pointed the wrong way (miss > maxError) or we are flipped to the opposite side
+        if (spatialError > maxError || units::math::abs(angularError.Degrees()) > 90_deg) {
+            return IdealDistanceRequest{}.WithDistance(horizontalDistance).WithType(Type).WithFeederFactor(0.0).Apply(parameters, flywheel);
+        }
+
+        // 4. Delegate to IdealDistanceRequest for the physics calculation
+        // This uses shooterPose.Z() and shooterPose.Rotation().Y() (Pitch) internally
+        return IdealDistanceRequest{}.WithDistance(horizontalDistance).WithType(Type).WithFeederFactor(FeederFactor).Apply(parameters, flywheel);
+    }
+
+    IdealTargetRequest& WithTarget(frc::Translation3d newTarget) & {
+        this->target = std::move(newTarget);
+        return *this;
+    }
+
+    IdealTargetRequest&& WithTarget(frc::Translation3d newTarget) && {
+        this->target = std::move(newTarget);
+        return std::move(*this);
+    }
+
+    IdealTargetRequest& WithMaxError(units::meter_t error) & {
+        this->maxError = std::move(error);
+        return *this;
+    }
+
+    IdealTargetRequest&& WithMaxError(units::meter_t error) && {
+        this->maxError = std::move(error);
+        return std::move(*this);
+    }
+
+    IdealTargetRequest& WithType(FlywheelRequestType newType) & {
+        this->Type = std::move(newType);
+        return *this;
+    }
+
+    IdealTargetRequest&& WithType(FlywheelRequestType newType) && {
+        this->Type = std::move(newType);
+        return std::move(*this);
+    }
+
+    IdealTargetRequest& WithFeederFactor(units::dimensionless::scalar_t newFactor) & {
+        this->FeederFactor = std::move(newFactor);
+        return *this;
+    }
+
+    IdealTargetRequest&& WithFeederFactor(units::dimensionless::scalar_t newFactor) && {
+        this->FeederFactor = std::move(newFactor);
         return std::move(*this);
     }
 };

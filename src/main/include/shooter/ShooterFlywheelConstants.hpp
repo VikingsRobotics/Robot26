@@ -132,6 +132,14 @@ struct ShooterFlywheelConstants {
      */
     int FeederId = 1;
     /**
+     * \brief Gear ratio between the flywheel motor and the wheel.
+     */
+    units::dimensionless::scalar_t FeederGearRatio = 0;
+    /**
+     * \brief Radius of the flywheel in meters.
+     */
+    units::length::meter_t FeederWheelRadius = 0_m;
+    /**
      * \brief True if the feeder motor is inverted.
      */
     bool FeederInverted = false;
@@ -286,6 +294,30 @@ struct ShooterFlywheelConstants {
      */
     constexpr ShooterFlywheelConstants& WithFeederInverted(bool inverted) {
         this->FeederInverted = inverted;
+        return *this;
+    }
+    /**
+     * \brief Modifies the FeederGearRatio parameter and returns itself.
+     *
+     * Gear ratio between the motor and the feeder.
+     *
+     * \param ratio Gear reduction ratio
+     * \returns this object
+     */
+    constexpr ShooterFlywheelConstants& WithFeederGearRatio(units::dimensionless::scalar_t ratio) {
+        this->FeederGearRatio = ratio;
+        return *this;
+    }
+    /**
+     * \brief Modifies the FeederWheelRadius parameter and returns itself.
+     *
+     * Radius of the feeder.
+     *
+     * \param radius Flywheel radius
+     * \returns this object
+     */
+    constexpr ShooterFlywheelConstants& WithFeederWheelRadius(units::length::meter_t radius) {
+        this->FeederWheelRadius = radius;
         return *this;
     }
     /**

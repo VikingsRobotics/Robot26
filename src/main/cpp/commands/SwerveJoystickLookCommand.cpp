@@ -70,8 +70,11 @@ void SwerveJoystickLookCommand::Execute() {
     units::dimensionless::scalar_t rawY{-m_joystick.GetRawAxis(0)};
 
     units::dimensionless::scalar_t mag = units::math::hypot(rawX, rawY);
-    units::radian_t dir = units::math::atan2(rawX, rawY);
+    units::radian_t dir = units::math::atan2(rawY, rawX);
 
+    ForwardPerspectiveValue directionView = ForwardPerspectiveValue::OperatorPerspective;
+
+    frc::SmartDashboard::PutBoolean("Target Looking", m_globalLook);
     if (m_globalLook) {
         frc::SmartDashboard::PutBoolean("Axis Limited", false);
         double throttle = (-m_joystick.GetRawAxis(3) + 1) / 2.0;
@@ -87,7 +90,7 @@ void SwerveJoystickLookCommand::Execute() {
         units::radian_t angleDif = AngleDifference(dir, m_currentTranslationDir.Radians());
 
         if (angleDif < (0.45_rad * std::numbers::pi)) {
-            m_currentTranslationDir = frc::Rotation2d{StepTowardsCircular(m_currentTranslationDir.Radians(), dir, directionSlewRate * elapsedTime)};
+            m_currentTranslationDir = StepTowardsCircular(m_currentTranslationDir.Radians(), dir, directionSlewRate * elapsedTime);
             m_currentTranslationMag = m_limiterMag.Calculate(deadMag);
         } else if (angleDif > (0.85_rad * std::numbers::pi)) {
             if (m_currentTranslationMag > 1e-4) {  // some small number to avoid floating-point errors with
@@ -106,7 +109,7 @@ void SwerveJoystickLookCommand::Execute() {
         m_prevTime = currentTime;
 
         // Need to reverse motion because X,Y in this coordinate system are flipped
-        vx = units::math::cos(m_currentTranslationDir.Radians()) * m_currentTranslationMag * throttle * Swerve::TeleopOperator::kDriveMoveSpeedMax;
+        vx = -units::math::cos(m_currentTranslationDir.Radians()) * m_currentTranslationMag * throttle * Swerve::TeleopOperator::kDriveMoveSpeedMax;
         vy = -units::math::sin(m_currentTranslationDir.Radians()) * m_currentTranslationMag * throttle * Swerve::TeleopOperator::kDriveMoveSpeedMax;
 
         frc::Pose3d pose = m_subsystem->GetState().Pose.TransformBy(Shooter::kFlywheel.Location);
@@ -115,25 +118,31 @@ void SwerveJoystickLookCommand::Execute() {
                                         Shooter::kBlueShootLocation :
                                         Shooter::kRedShootLocation;
 
+
+        m_subsystem->m_field.GetObject("Shooter Target")
+            ->SetPose(target.ToTranslation2d().X(), target.ToTranslation2d().Y(),
+                      frc::DriverStation::GetAlliance().value_or(frc::DriverStation::Alliance::kBlue) == frc::DriverStation::Alliance::kBlue ? 0_deg : 180_deg);
         desiredRotation = (target.ToTranslation2d() - pose.ToPose2d().Translation()).Angle();
+
+        directionView = ForwardPerspectiveValue::BlueAlliance;
     } else {
         if (mag() <= Swerve::TeleopOperator::kDriveDeadband) {
             desiredRotation = m_lastRotation;
         } else {
-            desiredRotation = frc::Rotation2d{dir};
+            desiredRotation = frc::Rotation2d{units::math::atan2(-rawY, -rawX)};
         }
     }
 
     m_lastRotation = desiredRotation;
     m_subsystem->SetControl(FieldCentricFacingAngle{}
-                                .WithHeadingPID(0.05, 0, 0.001)
-                                .WithForwardPerspective(ForwardPerspectiveValue::OperatorPerspective)
+                                .WithHeadingPID(0.05, 0, 0.05)
+                                .WithForwardPerspective(directionView)
                                 .WithTargetDirection(desiredRotation)
                                 .WithVelocityX(vx)
                                 .WithVelocityY(vy)
                                 .WithDriveRequestType(ModuleDriveRequestType::Velocity)
                                 .WithSteerRequestType(ModuleSteerRequestType::Position)
-                                .WithMaxAbsRotationalRate(Swerve::Auto::kMaxAngularSpeed * 0.1));
+                                .WithMaxAbsRotationalRate(Swerve::TeleopOperator::kDriveAngleSpeedMax));
 }
 
 void SwerveJoystickLookCommand::End(bool interrupted) {

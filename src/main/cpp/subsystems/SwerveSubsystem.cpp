@@ -32,7 +32,9 @@ SwerveSubsystem::SwerveSubsystem()
     pathplanner::RobotConfig config = pathplanner::RobotConfig::fromGUISettings();
 
     pathplanner::AutoBuilder::configure(
-        [this]() { return GetState().Pose.ToPose2d(); }, [this](frc::Pose2d pose) { ResetPose(frc::Pose3d{pose}); }, [this]() { return GetState().Speeds; },
+        [this]() { return GetState().Pose.ToPose2d(); },
+        [this](frc::Pose2d pose) { ResetPose(frc::Pose3d{pose} + frc::Transform3d{frc::Translation3d{0_in, 0_in, 2_in}, frc::Rotation3d{}}); },
+        [this]() { return GetState().Speeds; },
         [this](const frc::ChassisSpeeds speeds, const pathplanner::DriveFeedforwards dff) {
             SetControl(ApplyRobotSpeeds{}
                            .WithSpeeds(speeds)

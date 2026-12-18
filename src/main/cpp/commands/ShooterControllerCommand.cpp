@@ -4,8 +4,7 @@
 
 #include "shooter/ShooterRequest.hpp"
 #include "Constants.hpp"
-
-#include <frc/smartdashboard/SmartDashboard.h>
+#include <frc/DriverStation.h>
 
 ShooterControllerCommand::ShooterControllerCommand(ShooterSubsystem* const subsystem, frc2::CommandXboxController& controller)
     : m_subsystem{subsystem}, m_controller{controller.GetHID()}, m_limiter{Shooter::TeleopOperator::kFlywheelLimiter} {
@@ -29,23 +28,33 @@ void ShooterControllerCommand::Execute() {
         renormalized = -(control + deadband) / (1 - deadband);
     }
 
+    if (m_controller.GetStartButton()) {
+        m_subsystem->SetControl(
+            IdealTargetRequest{}
+                .WithTarget(frc::DriverStation::GetAlliance().value_or(frc::DriverStation::Alliance::kBlue) == frc::DriverStation::Alliance::kBlue ?
+                                Shooter::kBlueShootLocation :
+                                Shooter::kRedShootLocation)
+                .WithFeederFactor(Shooter::TeleopOperator::kFeederFactor));
+        return;
+    }
+
     if (renormalized > 0.0) {
         if (!running) {
             timestampStart = frc::Timer::GetTimestamp();
         }
         running = true;
+
         m_subsystem->SetControl(
             SurfaceRequest{}
-                .WithSpeeds(renormalized * Shooter::TeleopOperator::kFlywheelMaxSpeed)
+                .WithSpeeds(Shooter::TeleopOperator::kFlywheelMinSpeed +
+                            (renormalized * (Shooter::TeleopOperator::kFlywheelMaxSpeed - Shooter::TeleopOperator::kFlywheelMinSpeed)))
                 .WithType(FlywheelRequestType::kClosedLoop)
-                .WithFeederSpeed(units::dimensionless::scalar_t{
-                    (frc::Timer::GetTimestamp() - timestampStart) > Shooter::TeleopOperator::kTimeout ? Shooter::TeleopOperator::kFeederSpeed() : 0.0}));
-        frc::SmartDashboard::PutNumber("Flywheel Speed", (renormalized * Shooter::TeleopOperator::kFlywheelMaxSpeed)());
+                .WithFeederFactor(units::dimensionless::scalar_t{
+                    (frc::Timer::GetTimestamp() - timestampStart) > Shooter::TeleopOperator::kTimeout ? Shooter::TeleopOperator::kFeederFactor() : 0.0}));
     } else {
         running = false;
         m_subsystem->SetControl(ShooterBrake{});
     }
-    frc::SmartDashboard::PutBoolean("Flywheel Running", running);
 }
 
 void ShooterControllerCommand::End(bool interrupted) {

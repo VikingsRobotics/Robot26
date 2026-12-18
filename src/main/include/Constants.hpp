@@ -15,6 +15,8 @@
 #include <rev/AbsoluteEncoder.h>
 
 #include <frc/kinematics/SwerveDriveKinematics.h>
+#include <frc/apriltag/AprilTagFields.h>
+#include <frc/apriltag/AprilTagFieldLayout.h>
 
 #include <units/angular_velocity.h>
 #include <units/velocity.h>
@@ -181,6 +183,16 @@ constexpr SwerveDrivetrainConstants kDrivetrain =
 }  // namespace DeviceProperties
 
 
+namespace Vision {
+inline const frc::AprilTagFieldLayout kTagLayout{frc::AprilTagFieldLayout::LoadField(frc::AprilTagField::kDefaultField)};
+
+constexpr frc::Transform3d kRobotToFrontCam{frc::Translation3d{11_in, -2_in, 11.5_in}, frc::Rotation3d{0_rad, 0_rad, 0_deg}};
+
+constexpr frc::Transform3d kRobotToBackCamCompressed{frc::Translation3d{-14_in, 10_in, 18_in}, frc::Rotation3d{0_rad, 0_rad, 180_deg}};
+
+constexpr frc::Transform3d kRobotToBackCamExpanded{frc::Translation3d{-25_in, 10_in, 18_in}, frc::Rotation3d{0_rad, 0_rad, 180_deg}};
+}  // namespace Vision
+
 namespace TeleopOperator {
 // USB ID for joystick for driver
 constexpr int kDriverControllerPort = 0;
@@ -203,7 +215,7 @@ constexpr units::meters_per_second_t kDriveMoveSpeedMax = 3.0_mps;
 // Maximum accel that the robot will move
 constexpr units::meters_per_second_squared_t kDriveMoveAccelMax = 3.0_mps_sq;
 // Maximum turning speed that the robot will move
-constexpr units::turns_per_second_t kDriveAngleSpeedMax = 1_tps;
+constexpr units::turns_per_second_t kDriveAngleSpeedMax = 1.2_tps;
 // Maximum turning accel that the robot will move
 constexpr units::turns_per_second_squared_t kDriveAngleAccelMax = 1_tr_per_s_sq;
 
@@ -232,13 +244,13 @@ constexpr units::radians_per_second_squared_t kMaxAngularAcceleration = 3.9_tr_p
 
 namespace Shooter {
 
-constexpr frc::Translation3d kBlueShootLocation{182.1_in, 158.85_in, 72_in};
-constexpr frc::Translation3d kRedShootLocation{469.1_in, 158.85_in, 72_in};
+constexpr frc::Translation3d kBlueShootLocation{4.6_m, 4.060_m, 72_in};
+constexpr frc::Translation3d kRedShootLocation{11.9_m, 4.060_m, 72_in};
 
 constexpr ShooterFlywheelConstants kFlywheel =
     ShooterFlywheelConstants{}
         .WithMotorId(DeviceIdentifier::kFlywheelId)
-        .WithLocation(frc::Transform3d{frc::Translation3d{1_in, 9_in, 12_in}, frc::Rotation3d{0_deg, 0_deg, 0_deg}})
+        .WithLocation(frc::Transform3d{frc::Translation3d{1_in, -9_in, 12_in}, frc::Rotation3d{0_deg, -50_deg, 0_deg}})
         .WithMotorInverted(false)
         .WithMotorGearRatio(units::dimensionless::scalar_t{1.0 / 1.0})
         .WithWheelRadius(2_in)
@@ -264,6 +276,8 @@ constexpr ShooterFlywheelConstants kFlywheel =
                                                                   .kA = 0.0})
         .WithSpeedAt12Volts(6704_rpm)
         .WithFeederId(DeviceIdentifier::kFeederId)
+        .WithFeederGearRatio(units::dimensionless::scalar_t{5.0 / 1.0})
+        .WithFeederWheelRadius(2_in)
         .WithFeederInverted(true)
         .WithFeederGains(ShooterFlywheelConstants::Slot0ConfigsRev{.kP = 0.01,
                                                                    .kI = 0.0,
@@ -294,11 +308,17 @@ constexpr units::hertz_t kFlywheelLimiter = 1 / 1_s;
 // Minimum percent of joystick distance before flywheel response
 constexpr double kFlywheelDeadband = 0.1;
 // Maximum speed that the flywheel will move (under teleop)
-constexpr units::meters_per_second_t kFlywheelMaxSpeed = 35.0_mps;
+constexpr units::meters_per_second_t kFlywheelMinSpeed = 18.0_mps;
+// Maximum speed that the flywheel will move (under teleop)
+constexpr units::meters_per_second_t kFlywheelMaxSpeed = 30.0_mps;
 // Time allowed to spin up the flywheel
 constexpr units::second_t kTimeout = 0.5_s;
-// Speed the feeder will go after timeout
-constexpr units::dimensionless::scalar_t kFeederSpeed{};
+// Auto time to unload
+constexpr units::second_t kAutoTime = 5.0_s;
+// Auto time to until the cage compresses (runs in parallel with shooter)
+constexpr units::second_t kCompressTime = 5.0_s;
+// Speed factor the feeder will go after timeout, feeder goes 95% speed of the flywheel
+constexpr units::dimensionless::scalar_t kFeederFactor{0.8};
 }  // namespace TeleopOperator
 
 }  // namespace Shooter
@@ -306,8 +326,8 @@ constexpr units::dimensionless::scalar_t kFeederSpeed{};
 namespace Elevator {
 
 namespace SolenoidId {
-constexpr int kForwardChannelId = 1;
-constexpr int kReverseChannelId = 0;
+constexpr int kForwardChannelId = 0;
+constexpr int kReverseChannelId = 15;
 }  // namespace SolenoidId
 
 }  // namespace Elevator
@@ -315,8 +335,8 @@ constexpr int kReverseChannelId = 0;
 namespace Cage {
 
 namespace SolenoidId {
-constexpr int kForwardChannelId = 15;
-constexpr int kReverseChannelId = 14;
+constexpr int kForwardChannelId = 14;
+constexpr int kReverseChannelId = 1;
 }  // namespace SolenoidId
 
 }  // namespace Cage

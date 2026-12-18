@@ -6,6 +6,13 @@
 #include "swerve/SwerveDrivePoseEstimator3d.hpp"
 #include "swerve/SwerveDrivetrainConstants.hpp"
 
+
+#ifndef NO_CAMERA
+#include "Constants.hpp"
+#include <photon/PhotonCamera.h>
+#include <photon/PhotonPoseEstimator.h>
+#endif
+
 #include <frc2/command/SubsystemBase.h>
 
 #include <fmt/core.h>
@@ -104,6 +111,13 @@ private:
     units::second_t lastTimestamp;
     wpi::array<ctre::phoenix6::BaseStatusSignal*, 32> allSignals;
 
+public:
+#ifndef NO_CAMERA
+    photon::PhotonCamera frontCamera{"Front Camera"};
+    photon::PhotonCamera backCamera{"Back Camera"};
+
+    photon::PhotonPoseEstimator photonEstimator{Swerve::Vision::kTagLayout, Swerve::Vision::kRobotToFrontCam};
+#endif
 public:
     /**
      * \brief Constructs a SwerveDrivetrain using the specified constants.

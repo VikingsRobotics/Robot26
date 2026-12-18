@@ -52,8 +52,8 @@ static void ConfigureFeederFromConstants(rev::spark::SparkMax& feeder, const Sho
 
     EncoderConfig feederEncoderConfig;
 
-    feederEncoderConfig.PositionConversionFactor(1.0);
-    feederEncoderConfig.VelocityConversionFactor(1.0 / 60.0);
+    feederEncoderConfig.PositionConversionFactor(((configs.FeederWheelRadius * 2 * std::numbers::pi) / (configs.FeederGearRatio * 1_tr)).value());
+    feederEncoderConfig.VelocityConversionFactor(((configs.FeederWheelRadius * 2 * std::numbers::pi) / (configs.FeederGearRatio * 1_tr)).value() / 60.0);
 
     ClosedLoopConfig feederClosedLoopConfig;
     feederClosedLoopConfig.SetFeedbackSensor(FeedbackSensor::kPrimaryEncoder)

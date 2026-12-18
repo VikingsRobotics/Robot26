@@ -1,5 +1,11 @@
 #include "swerve/SwerveDrivetrain.hpp"
 #include <frc/Timer.h>
+#include <atomic>
+
+#define NO_CAMERA
+
+// Sneaky hack because I can not be bothered to put more logic into this class
+extern std::atomic<bool> subsystemCageIsCompressed;
 
 SwerveDrivetrain::SwerveDrivetrain(SwerveDrivetrainConstants const& drivetrainConstants, std::array<double, 4> const& odometryStandardDeviation,
                                    std::array<double, 4> const& visionStandardDeviation, std::span<SwerveModuleConstants const, 4> swerveModules)
@@ -93,6 +99,37 @@ void SwerveDrivetrain::Periodic() {
     frc::Quaternion currentOrientation{pigeonW.GetValue()(), pigeonX.GetValue()(), pigeonY.GetValue()(), pigeonZ.GetValue()()};
 
     frc::Rotation3d heading{currentOrientation};
+
+#ifndef NO_CAMERA
+    photonEstimator.AddHeadingData(now, heading);
+
+    photonEstimator.SetRobotToCameraTransform(Swerve::Vision::kRobotToFrontCam);
+    for (photon::PhotonPipelineResult& result : frontCamera.GetAllUnreadResults()) {
+        auto visionEst = photonEstimator.EstimateCoprocMultiTagPose(result);
+        if (!visionEst) {
+            visionEst = photonEstimator.EstimateLowestAmbiguityPose(result);
+        }
+        if (visionEst) {
+            odometry.AddVisionMeasurement(visionEst.value().estimatedPose, visionEst.value().timestamp, {0.9, 0.9, 0.9, 0.9});
+        }
+    }
+
+    if (subsystemCageIsCompressed.load(std::memory_order_relaxed)) {
+        photonEstimator.SetRobotToCameraTransform(Swerve::Vision::kRobotToBackCamCompressed);
+    } else {
+        photonEstimator.SetRobotToCameraTransform(Swerve::Vision::kRobotToBackCamExpanded);
+    }
+
+    for (photon::PhotonPipelineResult& result : backCamera.GetAllUnreadResults()) {
+        auto visionEst = photonEstimator.EstimateCoprocMultiTagPose(result);
+        if (!visionEst) {
+            visionEst = photonEstimator.EstimateLowestAmbiguityPose(result);
+        }
+        if (visionEst) {
+            odometry.AddVisionMeasurement(visionEst.value().estimatedPose, visionEst.value().timestamp, {1.2, 1.2, 1.2, 1.2});
+        }
+    }
+#endif
 
     frc::Pose3d odomPose = odometry.Update(heading, modulePositions);
     frc::ChassisSpeeds speeds = kinematics.ToChassisSpeeds(moduleStates);

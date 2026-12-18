@@ -82,7 +82,7 @@ void SwerveJoystickMoveCommand::Execute() {
         double deadX = frc::ApplyDeadband(m_joystick.GetRawAxis(1), deadbandTran);
         double deadY = frc::ApplyDeadband(m_joystick.GetRawAxis(0), deadbandTran);
 
-        outX = m_limiterX.Calculate(deadX);
+        outX = -m_limiterX.Calculate(deadX);
         outY = m_limiterY.Calculate(deadY);
     } else {
         // Polar Logic: Convert to Mag/Dir, apply deadband to Mag, then smooth
@@ -106,7 +106,7 @@ void SwerveJoystickMoveCommand::Execute() {
         units::radian_t angleDif = AngleDifference(dir, m_currentTranslationDir.Radians());
 
         if (angleDif < (0.45_rad * std::numbers::pi)) {
-            m_currentTranslationDir = frc::Rotation2d{StepTowardsCircular(m_currentTranslationDir.Radians(), dir, directionSlewRate * elapsedTime)};
+            m_currentTranslationDir = StepTowardsCircular(m_currentTranslationDir.Radians(), dir, directionSlewRate * elapsedTime);
             m_currentTranslationMag = m_limiterMag.Calculate(deadMag);
         } else if (angleDif > (0.85_rad * std::numbers::pi)) {
             if (m_currentTranslationMag > 1e-4) {  // some small number to avoid floating-point errors with
@@ -125,8 +125,8 @@ void SwerveJoystickMoveCommand::Execute() {
         m_prevTime = currentTime;
 
         // Need to reverse motion because X,Y in this coordinate system are flipped
-        outX = units::math::cos(m_currentTranslationDir.Radians()) * m_currentTranslationMag;
-        outY = units::math::sin(m_currentTranslationDir.Radians()) * m_currentTranslationMag;
+        outX = -units::math::cos(m_currentTranslationDir.Radians()) * m_currentTranslationMag;
+        outY = -units::math::sin(m_currentTranslationDir.Radians()) * m_currentTranslationMag;
     }
 
     double deadRot = frc::ApplyDeadband(m_joystick.GetRawAxis(2), deadbandA);
@@ -135,7 +135,7 @@ void SwerveJoystickMoveCommand::Execute() {
     // 4. Output to Subsystem
     auto vx = outX * throttle * Swerve::TeleopOperator::kDriveMoveSpeedMax;
     auto vy = outY * throttle * Swerve::TeleopOperator::kDriveMoveSpeedMax;
-    auto va = outRot * Swerve::TeleopOperator::kDriveAngleSpeedMax;
+    auto va = outRot * throttle * Swerve::TeleopOperator::kDriveAngleSpeedMax;
 
     if (m_fieldCentric) {
         m_subsystem->SetControl(FieldCentric{}
