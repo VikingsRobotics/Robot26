@@ -35,7 +35,7 @@ void Robot::TeleopInit() {
     m_container.swerveSubsystem.SetOperatorPerspectiveForward(frc::DriverStation::GetAlliance().value_or(frc::DriverStation::Alliance::kBlue) ==
                                                                       frc::DriverStation::Alliance::kBlue ?
                                                                   frc::Rotation3d{} :
-                                                                  frc::Rotation3d{frc::Rotation2d{0.5_tr}});
+                                                                  frc::Rotation3d{/*frc::Rotation2d{0.5_tr}*/});
 
     if (m_autonomousCommand) {
         frc2::CommandScheduler::GetInstance().Cancel(m_autonomousCommand);

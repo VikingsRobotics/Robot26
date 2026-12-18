@@ -9,7 +9,7 @@
 std::atomic<bool> subsystemCageIsCompressed{true};
 
 CageSubsystem::CageSubsystem() : m_solenoid{frc::PneumaticsModuleType::REVPH, Cage::SolenoidId::kForwardChannelId, Cage::SolenoidId::kReverseChannelId} {
-    ExpandCage();
+    CompressCage();
 
     SetName("Cage Subsystem");
     frc::SmartDashboard::PutData(this);

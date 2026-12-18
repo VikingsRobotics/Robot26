@@ -9,7 +9,7 @@
   "defaultMaxAngVel": 540.0,
   "defaultMaxAngAccel": 280.0,
   "defaultNominalVoltage": 12.0,
-  "robotMass": 45.0,
+  "robotMass": 50.0,
   "robotMOI": 42.112788175,
   "robotTrackwidth": 0.546,
   "driveWheelRadius": 0.0381,
@@ -29,8 +29,9 @@
   "bumperOffsetX": 0.0,
   "bumperOffsetY": 0.0,
   "robotFeatures": [
-    "{\"name\":\"Shooter\",\"type\":\"line\",\"data\":{\"start\":{\"x\":0.0254,\"y\":-0.229},\"end\":{\"x\":0.3,\"y\":-0.229},\"strokeWidth\":0.02}}",
+    "{\"name\":\"Shooter\",\"type\":\"line\",\"data\":{\"start\":{\"x\":0.025,\"y\":-0.229},\"end\":{\"x\":0.3,\"y\":-0.229},\"strokeWidth\":0.02}}",
     "{\"name\":\"Shooter Start\",\"type\":\"circle\",\"data\":{\"center\":{\"x\":0.025,\"y\":-0.229},\"radius\":0.05,\"strokeWidth\":0.01,\"filled\":true}}",
-    "{\"name\":\"Rectangle\",\"type\":\"rounded_rect\",\"data\":{\"center\":{\"x\":-0.463,\"y\":0.0},\"size\":{\"width\":0.622,\"length\":0.22},\"borderRadius\":0.05,\"strokeWidth\":0.02,\"filled\":false}}"
+    "{\"name\":\"Rectangle\",\"type\":\"rounded_rect\",\"data\":{\"center\":{\"x\":-0.463,\"y\":0.0},\"size\":{\"width\":0.622,\"length\":0.22},\"borderRadius\":0.05,\"strokeWidth\":0.02,\"filled\":false}}",
+    "{\"name\":\"Line\",\"type\":\"line\",\"data\":{\"start\":{\"x\":0.025,\"y\":0.02},\"end\":{\"x\":0.125,\"y\":0.1},\"strokeWidth\":0.02}}"
   ]
 }

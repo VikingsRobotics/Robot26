@@ -83,7 +83,7 @@ void SwerveJoystickMoveCommand::Execute() {
         double deadY = frc::ApplyDeadband(m_joystick.GetRawAxis(0), deadbandTran);
 
         outX = -m_limiterX.Calculate(deadX);
-        outY = m_limiterY.Calculate(deadY);
+        outY = -m_limiterY.Calculate(deadY);
     } else {
         // Polar Logic: Convert to Mag/Dir, apply deadband to Mag, then smooth
 
@@ -126,11 +126,11 @@ void SwerveJoystickMoveCommand::Execute() {
 
         // Need to reverse motion because X,Y in this coordinate system are flipped
         outX = -units::math::cos(m_currentTranslationDir.Radians()) * m_currentTranslationMag;
-        outY = -units::math::sin(m_currentTranslationDir.Radians()) * m_currentTranslationMag;
+        outY = units::math::sin(m_currentTranslationDir.Radians()) * m_currentTranslationMag;
     }
 
     double deadRot = frc::ApplyDeadband(m_joystick.GetRawAxis(2), deadbandA);
-    double outRot = -m_limiterA.Calculate(deadRot);
+    double outRot = m_limiterA.Calculate(deadRot);
 
     // 4. Output to Subsystem
     auto vx = outX * throttle * Swerve::TeleopOperator::kDriveMoveSpeedMax;

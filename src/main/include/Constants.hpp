@@ -215,7 +215,7 @@ constexpr units::meters_per_second_t kDriveMoveSpeedMax = 3.0_mps;
 // Maximum accel that the robot will move
 constexpr units::meters_per_second_squared_t kDriveMoveAccelMax = 3.0_mps_sq;
 // Maximum turning speed that the robot will move
-constexpr units::turns_per_second_t kDriveAngleSpeedMax = 1.2_tps;
+constexpr units::turns_per_second_t kDriveAngleSpeedMax = 1_tps;
 // Maximum turning accel that the robot will move
 constexpr units::turns_per_second_squared_t kDriveAngleAccelMax = 1_tr_per_s_sq;
 

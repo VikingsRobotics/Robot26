@@ -7,19 +7,25 @@
         {
           "type": "path",
           "data": {
-            "pathName": "Example Path"
+            "pathName": "Turn To Hook"
           }
         },
         {
           "type": "named",
           "data": {
-            "name": "Shoot Target"
+            "name": "Elevator Up"
+          }
+        },
+        {
+          "type": "path",
+          "data": {
+            "pathName": "Hook"
           }
         },
         {
           "type": "named",
           "data": {
-            "name": "Cage Expand"
+            "name": "Elevator Down"
           }
         }
       ]

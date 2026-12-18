@@ -110,7 +110,7 @@ void SwerveJoystickLookCommand::Execute() {
 
         // Need to reverse motion because X,Y in this coordinate system are flipped
         vx = -units::math::cos(m_currentTranslationDir.Radians()) * m_currentTranslationMag * throttle * Swerve::TeleopOperator::kDriveMoveSpeedMax;
-        vy = -units::math::sin(m_currentTranslationDir.Radians()) * m_currentTranslationMag * throttle * Swerve::TeleopOperator::kDriveMoveSpeedMax;
+        vy = units::math::sin(m_currentTranslationDir.Radians()) * m_currentTranslationMag * throttle * Swerve::TeleopOperator::kDriveMoveSpeedMax;
 
         frc::Pose3d pose = m_subsystem->GetState().Pose.TransformBy(Shooter::kFlywheel.Location);
 
